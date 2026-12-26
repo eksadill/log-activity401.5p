@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Activity & Incident Record Beta</title>
+  
+  <!-- 1. BAGIAN CSS (Untuk Tampilan & Warna) -->
+  <style>
+    body {
+      font-family: 'Segoe UI', Helvetica, sans-serif;
+      background-color: #070707;
+      color: #ff634a;
+      margin: 0;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin-bottom: 4px;
+      font-size: 24px;
+    }
+
+    .subtitle {
+      color: #d2d2d4;
+      margin-top: 0;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+
+    /* Kartu Ringkasan (KPI) */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: #121214;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid #2a3441;
+    }
+
+    .card span {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .card h2 {
+      margin: 6px 0 0;
+      font-size: 26px;
+    }
+
+    /* Kotak Form Input */
+    .form-box {
+      background: #121214;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid #2a3441;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #2a3441;
+      font-size: 14px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    button {
+      background-color: #d2d2d4;
+      color: #ff634a;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: #4338ca;
+    }
+
+    /* Tabel */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #121214;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #2a3441;
+    }
+
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid #2a3441;
+      font-size: 14px;
+    }
+
+    th {
+      background-color: #121214;
+      color: #475569;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    /* Label Status (Badge) */
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: bold;
+      display: inline-block;
+    }
+
+    .status-DONE { background: #dcfce7; color: #166534; }
+    .status-OPEN { background: #dbeafe; color: #1e40af; }
+    .status-UNRESOLVED { background: #fee2e2; color: #991b1b; }
+    .status-ON_PROGRESS { background: #fef3c7; color: #9b8404; }
+  </style>
+</head>
+<body>
+
+  <!-- 2. BAGIAN HTML (Kerangka Halaman) -->
+  <div class="container">
+    <h1>Activity & Incident Record</h1>
+    <p class="subtitle">Log every IT activity and issue until resolved.</p>
+
+    <!-- Kartu KPI -->
+    <div class="cards">
+      <div class="card">
+        <span>All Records</span>
+        <h2 id="total-all">0</h2>
+      </div>
+      <div class="card">
+        <span>Done</span>
+        <h2 id="total-done">0</h2>
+      </div>
+      <div class="card">
+        <span>Unresolved</span>
+        <h2 id="total-unresolved">0</h2>
+      </div>
+       <div class="card">
+        <span>On Progress</span>
+        <h2 id="total-on-progress">0</h2>
+      </div>
+    </div>
+
+    <!-- Form Tambah Data -->
+    <div class="form-box">
+      <input type="text" id="input-device" placeholder="Device Problem (cth: Printer FO)">
+      <input type="text" id="input-desc" placeholder="Action Taken">
+      <select id="input-status">
+        <option value="DONE">DONE</option>
+        <option value="UNRESOLVED">UNRESOLVED</option>
+        <option value="ON_PROGRESS">ON PROGRESS</option>
+      </select>
+      <select id="input-category">
+        <option value="SOFTWARE">SOFTWARE</option>
+        <option value="HARDWARE">HARDWARE</option>
+      </select>
+      <button onclick="tambahRecord()">+ Add Record</button>
+      
+    </div>
+
+    <!-- Tabel Data -->
+    <table>
+     <thead>
+      <tr>
+        <th>Case</th>
+        <th>date</th>
+        <th>Device</th>
+        <th>Description</th>
+        <th>Category</th>
+        <th>Status</th>
+        <th>Actions</th> <!-- Tambahkan baris ini -->
+      </tr>
+     </thead>
+      <tbody id="tabel-body">
+        <!-- Data akan muncul otomatis di sini lewat JavaScript -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 3. BAGIAN JAVASCRIPT (Otak / Logika) -->
+  <script>
+
+const dataTersimpan = localStorage.getItem("logHotelData");
+
+let records = dataTersimpan ? JSON.parse(dataTersimpan) : [
+];
+
+    function tampilkanData() {
+      const tbody = document.getElementById("tabel-body");
+      tbody.innerHTML = ""; 
+
+      let countOpen = 0, countDone = 0, countUnresolved = 0, countOnProgress = 0;
+
+      records.forEach(item => {
+        if (item.status === "DONE") countDone++;
+        if (item.status === "UNRESOLVED") countUnresolved++;
+        if (item.status === "ON_PROGRESS") countOnProgress++;
+
+        const row = `
+          <tr>
+            <td><strong>#${item.id}</strong></td>
+            <td>${item.date}</td>
+            <td>${item.device}</td>
+            <td>${item.desc}</td>
+            <td>${item.category}</td>
+            <td><span class="badge status-${item.status}">${item.status}</span></td>
+            <td>
+              <button onclick="ubahStatus(${item.id})" style="background:#4338ca; padding:6px 10px; font-size:12px;">✔</button>
+              <button onclick="hapusRecord(${item.id})" style="background:#d2d2d4; padding:6px 10px; font-size:12px;">✖</button>
+            </td>
+          </tr>
+        `;
+         tbody.innerHTML += row;
+     });
+
+      // Update angka di kartu KPI atas
+      document.getElementById("total-all").innerText = records.length;
+      document.getElementById("total-done").innerText = countDone;
+      document.getElementById("total-unresolved").innerText = countUnresolved;
+      document.getElementById("total-on-progress").innerText = countOnProgress;
+    }
+
+    // Fungsi saat tombol "+ Add Record" diklik
+    function tambahRecord() {
+      const device = document.getElementById("input-device").value;
+      const desc = document.getElementById("input-desc").value;
+      const category = document.getElementById("input-category").value;
+      const status = document.getElementById("input-status").value;
+      
+
+      if (device === "" || desc === "") {
+        alert("input ur data first, please!");
+        return;
+      }
+
+      const dataBaru = {
+        id: records.length + 1,
+        date: "26 Dec 2026",
+        device: device,
+        desc: desc,
+        category: category,
+        status: status
+      };
+
+      records.unshift(dataBaru); // Tambah ke paling atas
+      localStorage.setItem("logHotelData", JSON.stringify(records)); // Simpan ke localStorage
+      tampilkanData();           // Refresh tampilan
+
+      // Kosongkan kotak input
+      document.getElementById("input-device").value = "";
+      document.getElementById("input-desc").value = "";
+    }
+      // Fungsi untuk mengubah status menjadi DONE
+function ubahStatus(id) {
+  // Cari data yang ID-nya cocok
+  const target = records.find(item => item.id === id);
+  if (target) {
+    target.status = "DONE"; // Ubah statusnya
+    localStorage.setItem("logHotelData", JSON.stringify(records)); // Simpan perubahan
+    tampilkanData(); // Refresh tabel & angka KPI
+  }
+}
+
+// Fungsi untuk menghapus data
+function hapusRecord(id) {
+  if (confirm("r u sure deleting case #" + id + "?")) {
+    // Sisakan semua data KECUALI yang ID-nya mau dihapus
+    records = records.filter(item => item.id !== id);
+    localStorage.setItem("logHotelData", JSON.stringify(records)); // Simpan perubahan
+    tampilkanData(); // Refresh tabel & angka KPI
+  }
+}
+
+
+    // Jalankan pertama kali saat halaman dibuka
+    tampilkanData();
+  </script>
+
+</body>
+</html>
