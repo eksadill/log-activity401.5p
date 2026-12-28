@@ -1,25 +1,162 @@
 <!DOCTYPE html>
 <html lang="id">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <head>
   <meta charset="UTF-8">
   <title>Activity & Incident Record Beta</title>
-  
-  <!-- 1. BAGIAN CSS (Untuk Tampilan & Warna) -->
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       font-family: 'Segoe UI', Helvetica, sans-serif;
       background-color: #070707;
       color: #ff634a;
       margin: 0;
-      padding: 24px;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR KIRI */
+    .sidebar {
+      width: 240px;
+      background-color: #121214;
+      border-right: 1px solid #2a3441;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    /* Transisi halus saat sidebar buka/tutup */
+.sidebar {
+  transition: width 0.25s ease, padding 0.25s ease;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sidebar.closed {
+  width: 0;
+  padding: 20px 0;
+  border-right: none;
+}
+
+/* Tombol Hamburger ☰ */
+.btn-toggle {
+  background-color: #121214;
+  color: #ff634a;
+  border: 1px solid #2a3441;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 16px;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+
+.btn-toggle:hover {
+  background-color: #1e222d;
+}
+
+    
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px 20px;
+      border-bottom: 1px solid #2a3441;
+      margin-bottom: 16px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background-color: #ff634a;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 16px;
+      color: #070707;
+    }
+
+    .brand-text h2 {
+      margin: 0;
+      font-size: 15px;
+      color: #f8fafc;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .menu-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #64748b;
+      padding: 10px 10px 4px;
+      letter-spacing: 0.5px;
+      font-weight: bold;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: #d2d2d4;
+      border: none;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      transition: 0.2s;
+      width: 100%;
+    }
+
+    .nav-btn:hover {
+      background-color: #1e222d;
+      color: #ff634a;
+    }
+
+    .nav-btn.active {
+      background-color: #ff634a;
+      color: #070707;
+      font-weight: bold;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #2a3441;
+      font-size: 12px;
+      color: #64748b;
+      padding-left: 8px;
+    }
+
+    .sidebar-footer strong {
+      color: #d2d2d4;
+    }
+
+    /* KONTEN UTAMA KANAN */
+    .main-content {
+      flex: 1;
+      padding: 28px;
+      overflow-x: auto;
     }
 
     .container {
-      max-width: 960px;
+      max-width: 1000px;
       margin: 0 auto;
     }
 
     h1 {
+      margin-top: 0;
       margin-bottom: 4px;
       font-size: 24px;
     }
@@ -31,7 +168,6 @@
       font-size: 14px;
     }
 
-    /* Kartu Ringkasan (KPI) */
     .cards {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -56,7 +192,6 @@
       font-size: 26px;
     }
 
-    /* Kotak Form Input */
     .form-box {
       background: #121214;
       padding: 16px;
@@ -68,11 +203,16 @@
       flex-wrap: wrap;
     }
 
-    input, select, button {
+    input, select, button.btn-primary {
       padding: 10px 12px;
       border-radius: 6px;
       border: 1px solid #2a3441;
       font-size: 14px;
+    }
+
+    input, select {
+      background-color: #1a1a1d;
+      color: #f8fafc;
     }
 
     input {
@@ -80,7 +220,7 @@
       min-width: 150px;
     }
 
-    button {
+    button.btn-primary {
       background-color: #d2d2d4;
       color: #ff634a;
       border: none;
@@ -88,11 +228,11 @@
       font-weight: bold;
     }
 
-    button:hover {
+    button.btn-primary:hover {
       background-color: #4338ca;
+      color: #ffffff;
     }
 
-    /* Tabel */
     table {
       width: 100%;
       border-collapse: collapse;
@@ -107,16 +247,16 @@
       text-align: left;
       border-bottom: 1px solid #2a3441;
       font-size: 14px;
+      color: #d2d2d4;
     }
 
     th {
       background-color: #121214;
-      color: #475569;
+      color: #64748b;
       font-size: 12px;
       text-transform: uppercase;
     }
 
-    /* Label Status (Badge) */
     .badge {
       padding: 4px 10px;
       border-radius: 20px;
@@ -129,84 +269,180 @@
     .status-OPEN { background: #dbeafe; color: #1e40af; }
     .status-UNRESOLVED { background: #fee2e2; color: #991b1b; }
     .status-ON_PROGRESS { background: #fef3c7; color: #9b8404; }
+
+    .placeholder-box {
+      background: #121214;
+      border: 1px dashed #2a3441;
+      border-radius: 12px;
+      padding: 36px;
+      text-align: center;
+      color: #d2d2d4;
+    }
+
+    .placeholder-box h3 {
+      color: #ff634a;
+      margin-top: 0;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
 
-  <!-- 2. BAGIAN HTML (Kerangka Halaman) -->
-  <div class="container">
-    <h1>Activity & Incident Record</h1>
-    <p class="subtitle">Log every IT activity and issue until resolved.</p>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">IT</div>
+        <div class="brand-text">
+          <h2>Hotel Portal</h2>
+          <span>Activity & Ops</span>
+        </div>
+      </div>
 
-    <!-- Kartu KPI -->
-    <div class="cards">
-      <div class="card">
-        <span>All Records</span>
-        <h2 id="total-all">0</h2>
-      </div>
-      <div class="card">
-        <span>Done</span>
-        <h2 id="total-done">0</h2>
-      </div>
-      <div class="card">
-        <span>Unresolved</span>
-        <h2 id="total-unresolved">0</h2>
-      </div>
-       <div class="card">
-        <span>On Progress</span>
-        <h2 id="total-on-progress">0</h2>
-      </div>
-    </div>
+      <div class="menu-label">Overview</div>
+      <button class="nav-btn" id="btn-dashboard" onclick="bukaHalaman('dashboard')">📊 Dashboard</button>
 
-    <!-- Form Tambah Data -->
-    <div class="form-box">
-      <input type="text" id="input-device" placeholder="Device Problem (cth: Printer FO)">
-      <input type="text" id="input-desc" placeholder="Action Taken">
-      <select id="input-status">
-        <option value="DONE">DONE</option>
-        <option value="UNRESOLVED">UNRESOLVED</option>
-        <option value="ON_PROGRESS">ON PROGRESS</option>
-      </select>
-      <select id="input-category">
-        <option value="SOFTWARE">SOFTWARE</option>
-        <option value="HARDWARE">HARDWARE</option>
-      </select>
-      <button onclick="tambahRecord()">+ Add Record</button>
-      
-    </div>
+      <div class="menu-label">IT Activities</div>
+      <button class="nav-btn active" id="btn-log" onclick="bukaHalaman('log')">📝 Activity Log</button>
 
-    <!-- Tabel Data -->
-    <table>
-     <thead>
-      <tr>
-        <th>Case</th>
-        <th>date</th>
-        <th>Device</th>
-        <th>Description</th>
-        <th>Category</th>
-        <th>Status</th>
-        <th>Actions</th> <!-- Tambahkan baris ini -->
-      </tr>
-     </thead>
-      <tbody id="tabel-body">
-        <!-- Data akan muncul otomatis di sini lewat JavaScript -->
-      </tbody>
-    </table>
+      <div class="menu-label">Documentation</div>
+      <button class="nav-btn" id="btn-assets" onclick="bukaHalaman('assets')">💻 Hardware Assets</button>
+
+      <div class="sidebar-footer">
+        <strong>User Aktif</strong><br>
+        <span>Beta • Local Mode</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="container">
+  <button class="btn-toggle" onclick="toggleSidebar()">☰ Menu</button>
+
+        <section id="page-log" class="halaman">
+          <h1>Activity & Incident Record</h1>
+          <p class="subtitle">Log every IT activity and issue until resolved.</p>
+
+          <div class="cards">
+            <div class="card">
+              <span>All Records</span>
+              <h2 id="total-all">0</h2>
+            </div>
+            <div class="card">
+              <span>Done</span>
+              <h2 id="total-done">0</h2>
+            </div>
+            <div class="card">
+              <span>Unresolved</span>
+              <h2 id="total-unresolved">0</h2>
+            </div>
+            <div class="card">
+              <span>On Progress</span>
+              <h2 id="total-on-progress">0</h2>
+            </div>
+          </div>
+
+          <div class="form-box">
+            <input type="text" id="input-device" placeholder="Device Problem (cth: Printer FO)">
+            <input type="text" id="input-desc" placeholder="Action Taken">
+            <select id="input-status">
+              <option value="DONE">DONE</option>
+              <option value="UNRESOLVED">UNRESOLVED</option>
+              <option value="ON_PROGRESS">ON PROGRESS</option>
+            </select>
+            <select id="input-category">
+              <option value="SOFTWARE">SOFTWARE</option>
+              <option value="HARDWARE">HARDWARE</option>
+            </select>
+            <button class="btn-primary" onclick="tambahRecord()">+ Add Record</button>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Case</th>
+                <th>Date</th>
+                <th>Device</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tabel-body"></tbody>
+          </table>
+        </section>
+
+        <section id="page-dashboard" class="halaman" style="display: none;">
+          <h1>Dashboard Overview</h1>
+          <p class="subtitle">Ringkasan performa semua departemen hotel.</p>
+          <div class="placeholder-box">
+            <h3>Grafik & Statistik Belum Tersedia</h3>
+            <p>Nanti setelah terhubung ke Supabase, halaman ini bisa menampilkan ringkasan grafik per bulan dan per departemen.</p>
+          </div>
+        </section>
+
+        <section id="page-assets" class="halaman" style="display: none;">
+          <h1>Hardware Assets</h1>
+          <p class="subtitle">Daftar komputer, printer, dan perangkat jaringan hotel.</p>
+          <div class="placeholder-box">
+            <h3>Daftar Aset (Coming Soon)</h3>
+            <p>Developing soon! Contain asset information and IT management tools. </p>
+          </div>
+        </section>
+
+      </div>
+    </main>
   </div>
 
-  <!-- 3. BAGIAN JAVASCRIPT (Otak / Logika) -->
-  <script>
+  
+    <script>
+    // 1. Koneksi ke Supabase
+    const SUPABASE_URL = "https://ssylajtbvvpirvkssbsq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Q6klu7i27bwac4CSCzuFTQ_zX1aYC0J";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const dataTersimpan = localStorage.getItem("logHotelData");
+    let records = [];
 
-let records = dataTersimpan ? JSON.parse(dataTersimpan) : [
-];
+    function toggleSidebar() {
+      document.querySelector('.sidebar').classList.toggle('closed');
+    }
 
-    function tampilkanData() {
+    function bukaHalaman(namaHalaman) {
+      document.querySelectorAll('.halaman').forEach(el => {
+        el.style.display = 'none';
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+
+      document.getElementById('page-' + namaHalaman).style.display = 'block';
+      document.getElementById('btn-' + namaHalaman).classList.add('active');
+    }
+
+    // 2. Ambil data dari Supabase (READ)
+    async function tampilkanData() {
+      const { data, error } = await db
+        .from('activity_records')
+        .select('*')
+        .order('id', { ascending: false });
+
+      if (error) {
+        console.error("Gagal ambil data:", error.message);
+        return;
+      }
+
+      records = data;
       const tbody = document.getElementById("tabel-body");
-      tbody.innerHTML = ""; 
+      tbody.innerHTML = "";
 
-      let countOpen = 0, countDone = 0, countUnresolved = 0, countOnProgress = 0;
+      let countDone = 0, countUnresolved = 0, countOnProgress = 0;
 
       records.forEach(item => {
         if (item.status === "DONE") countDone++;
@@ -218,80 +454,93 @@ let records = dataTersimpan ? JSON.parse(dataTersimpan) : [
             <td><strong>#${item.id}</strong></td>
             <td>${item.date}</td>
             <td>${item.device}</td>
-            <td>${item.desc}</td>
+            <td>${item.description}</td>
             <td>${item.category}</td>
             <td><span class="badge status-${item.status}">${item.status}</span></td>
             <td>
-              <button onclick="ubahStatus(${item.id})" style="background:#4338ca; padding:6px 10px; font-size:12px;">✔</button>
-              <button onclick="hapusRecord(${item.id})" style="background:#d2d2d4; padding:6px 10px; font-size:12px;">✖</button>
+              <button class="btn-action" onclick="ubahStatus(${item.id})" style="background:#4338ca; color:#ffffff;">✔</button>
+              <button class="btn-action" onclick="hapusRecord(${item.id})" style="background:#d2d2d4; color:#070707;">✖</button>
             </td>
           </tr>
         `;
-         tbody.innerHTML += row;
-     });
+        tbody.innerHTML += row;
+      });
 
-      // Update angka di kartu KPI atas
       document.getElementById("total-all").innerText = records.length;
       document.getElementById("total-done").innerText = countDone;
       document.getElementById("total-unresolved").innerText = countUnresolved;
       document.getElementById("total-on-progress").innerText = countOnProgress;
     }
 
-    // Fungsi saat tombol "+ Add Record" diklik
-    function tambahRecord() {
+    // 3. Tambah data ke Supabase (CREATE)
+    async function tambahRecord() {
       const device = document.getElementById("input-device").value;
       const desc = document.getElementById("input-desc").value;
       const category = document.getElementById("input-category").value;
       const status = document.getElementById("input-status").value;
-      
 
       if (device === "" || desc === "") {
         alert("input ur data first, please!");
         return;
       }
 
-      const dataBaru = {
-        id: records.length + 1,
-        date: "26 Dec 2026",
+      const today = new Date().toLocaleDateString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      });
+
+      const { error } = await db.from('activity_records').insert([{
+        date: today,
         device: device,
-        desc: desc,
+        description: desc,
         category: category,
         status: status
-      };
+      }]);
 
-      records.unshift(dataBaru); // Tambah ke paling atas
-      localStorage.setItem("logHotelData", JSON.stringify(records)); // Simpan ke localStorage
-      tampilkanData();           // Refresh tampilan
+      if (error) {
+        alert("Gagal menyimpan: " + error.message);
+        return;
+      }
 
-      // Kosongkan kotak input
       document.getElementById("input-device").value = "";
       document.getElementById("input-desc").value = "";
+      tampilkanData();
     }
-      // Fungsi untuk mengubah status menjadi DONE
-function ubahStatus(id) {
-  // Cari data yang ID-nya cocok
-  const target = records.find(item => item.id === id);
-  if (target) {
-    target.status = "DONE"; // Ubah statusnya
-    localStorage.setItem("logHotelData", JSON.stringify(records)); // Simpan perubahan
-    tampilkanData(); // Refresh tabel & angka KPI
-  }
-}
 
-// Fungsi untuk menghapus data
-function hapusRecord(id) {
-  if (confirm("r u sure deleting case #" + id + "?")) {
-    // Sisakan semua data KECUALI yang ID-nya mau dihapus
-    records = records.filter(item => item.id !== id);
-    localStorage.setItem("logHotelData", JSON.stringify(records)); // Simpan perubahan
-    tampilkanData(); // Refresh tabel & angka KPI
-  }
-}
+    // 4. Update status di Supabase (UPDATE)
+    async function ubahStatus(id) {
+      const { error } = await db
+        .from('activity_records')
+        .update({ status: 'DONE' })
+        .eq('id', id);
 
+      if (error) {
+        alert("Gagal update: " + error.message);
+        return;
+      }
+      tampilkanData();
+    }
 
-    // Jalankan pertama kali saat halaman dibuka
+    // 5. Hapus data di Supabase (DELETE)
+    async function hapusRecord(id) {
+      if (confirm("r u sure deleting case #" + id + "?")) {
+        const { error } = await db
+          .from('activity_records')
+          .delete()
+          .eq('id', id);
+
+        if (error) {
+          alert("Gagal hapus: " + error.message);
+          return;
+        }
+        tampilkanData();
+      }
+    }
+
     tampilkanData();
   </script>
+</body>
+</html>
+
 
 </body>
 </html>
