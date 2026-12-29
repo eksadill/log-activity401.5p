@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="id">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <head>
   <meta charset="UTF-8">
   <title>Activity & Incident Record Beta</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -16,6 +17,71 @@
       margin: 0;
     }
 
+    /* HALAMAN LOGIN */
+    #login-screen {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .login-box {
+      background: #121214;
+      border: 1px solid #2a3441;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .login-box h2 {
+      margin: 0 0 6px;
+      color: #f8fafc;
+      font-size: 22px;
+    }
+
+    .login-box p {
+      margin: 0 0 20px;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .login-box input {
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 12px;
+      background-color: #1a1a1d;
+      color: #f8fafc;
+      border: 1px solid #2a3441;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      background-color: #ff634a;
+      color: #070707;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-login:hover {
+      opacity: 0.9;
+    }
+
+    #login-error {
+      color: #ef4444;
+      font-size: 12px;
+      margin-top: 10px;
+      min-height: 16px;
+    }
+
+    /* LAYOUT UTAMA */
     .layout {
       display: flex;
       min-height: 100vh;
@@ -30,37 +96,31 @@
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
+      transition: width 0.25s ease, padding 0.25s ease;
+      overflow: hidden;
+      white-space: nowrap;
     }
-    /* Transisi halus saat sidebar buka/tutup */
-.sidebar {
-  transition: width 0.25s ease, padding 0.25s ease;
-  overflow: hidden;
-  white-space: nowrap;
-}
 
-.sidebar.closed {
-  width: 0;
-  padding: 20px 0;
-  border-right: none;
-}
+    .sidebar.closed {
+      width: 0;
+      padding: 20px 0;
+      border-right: none;
+    }
 
-/* Tombol Hamburger ☰ */
-.btn-toggle {
-  background-color: #121214;
-  color: #ff634a;
-  border: 1px solid #2a3441;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 16px;
-  cursor: pointer;
-  margin-bottom: 16px;
-}
+    .btn-toggle {
+      background-color: #121214;
+      color: #ff634a;
+      border: 1px solid #2a3441;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
 
-.btn-toggle:hover {
-  background-color: #1e222d;
-}
-
-    
+    .btn-toggle:hover {
+      background-color: #1e222d;
+    }
 
     .brand {
       display: flex;
@@ -141,6 +201,27 @@
 
     .sidebar-footer strong {
       color: #d2d2d4;
+      display: block;
+      margin-bottom: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-logout {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px;
+      background-color: #1a1a1d;
+      color: #ef4444;
+      border: 1px solid #2a3441;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-logout:hover {
+      background-color: #2a1818;
     }
 
     /* KONTEN UTAMA KANAN */
@@ -190,6 +271,36 @@
     .card h2 {
       margin: 6px 0 0;
       font-size: 26px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .chart-card {
+      background: #121214;
+      border: 1px solid #2a3441;
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .chart-card h3 {
+      margin-top: 0;
+      margin-bottom: 14px;
+      font-size: 14px;
+      color: #d2d2d4;
+    }
+
+    @media (max-width: 768px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+      .cards {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
 
     .form-box {
@@ -296,7 +407,27 @@
 </head>
 <body>
 
-  <div class="layout">
+  <!-- LAYAR LOGIN -->
+  <div id="login-screen">
+    <div class="login-box">
+      <div class="brand" style="border:none; padding:0; margin-bottom:16px;">
+        <div class="brand-icon">IT</div>
+        <div class="brand-text">
+          <h2>Hotel Portal</h2>
+          <span>Activity & Ops</span>
+        </div>
+      </div>
+      <h2>Sign In</h2>
+      <p>Masuk dengan akun staf untuk mengakses portal.</p>
+      <input type="email" id="login-email" placeholder="Email">
+      <input type="password" id="login-password" placeholder="Password" onkeydown="if(event.key==='Enter') handleLogin()">
+      <button class="btn-login" onclick="handleLogin()">Login</button>
+      <div id="login-error"></div>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA (Tersembunyi sebelum login) -->
+  <div id="app-screen" class="layout" style="display: none;">
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-icon">IT</div>
@@ -316,15 +447,17 @@
       <button class="nav-btn" id="btn-assets" onclick="bukaHalaman('assets')">💻 Hardware Assets</button>
 
       <div class="sidebar-footer">
-        <strong>User Aktif</strong><br>
-        <span>Beta • Local Mode</span>
+        <strong id="user-email">User Aktif</strong>
+        <span>Authenticated</span>
+        <button class="btn-logout" onclick="handleLogout()">Logout</button>
       </div>
     </aside>
 
     <main class="main-content">
       <div class="container">
-  <button class="btn-toggle" onclick="toggleSidebar()">☰ Menu</button>
+        <button class="btn-toggle" onclick="toggleSidebar()">☰ Menu</button>
 
+        <!-- HALAMAN 1: ACTIVITY LOG -->
         <section id="page-log" class="halaman">
           <h1>Activity & Incident Record</h1>
           <p class="subtitle">Log every IT activity and issue until resolved.</p>
@@ -379,21 +512,49 @@
           </table>
         </section>
 
+        <!-- HALAMAN 2: DASHBOARD -->
         <section id="page-dashboard" class="halaman" style="display: none;">
           <h1>Dashboard Overview</h1>
-          <p class="subtitle">Ringkasan performa semua departemen hotel.</p>
-          <div class="placeholder-box">
-            <h3>Grafik & Statistik Belum Tersedia</h3>
-            <p>Nanti setelah terhubung ke Supabase, halaman ini bisa menampilkan ringkasan grafik per bulan dan per departemen.</p>
+          <p class="subtitle">Ringkasan performa & statistik aktivitas IT hotel.</p>
+
+          <div class="cards">
+            <div class="card">
+              <span>Total Cases</span>
+              <h2 id="dash-total">0</h2>
+            </div>
+            <div class="card">
+              <span>Completion Rate</span>
+              <h2 id="dash-rate">0%</h2>
+            </div>
+            <div class="card">
+              <span>Hardware Issues</span>
+              <h2 id="dash-hw">0</h2>
+            </div>
+            <div class="card">
+              <span>Software Issues</span>
+              <h2 id="dash-sw">0</h2>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>Status Breakdown</h3>
+              <canvas id="chartStatus"></canvas>
+            </div>
+            <div class="chart-card">
+              <h3>Category Breakdown</h3>
+              <canvas id="chartCategory"></canvas>
+            </div>
           </div>
         </section>
 
+        <!-- HALAMAN 3: HARDWARE ASSETS -->
         <section id="page-assets" class="halaman" style="display: none;">
           <h1>Hardware Assets</h1>
           <p class="subtitle">Daftar komputer, printer, dan perangkat jaringan hotel.</p>
           <div class="placeholder-box">
             <h3>Daftar Aset (Coming Soon)</h3>
-            <p>Developing soon! Contain asset information and IT management tools. </p>
+            <p>Developing soon! Contain asset information and IT management tools.</p>
           </div>
         </section>
 
@@ -401,14 +562,53 @@
     </main>
   </div>
 
-  
-    <script>
-    // 1. Koneksi ke Supabase
+  <script>
     const SUPABASE_URL = "https://ssylajtbvvpirvkssbsq.supabase.co";
     const SUPABASE_KEY = "sb_publishable_Q6klu7i27bwac4CSCzuFTQ_zX1aYC0J";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let records = [];
+    let statusChartInstance = null;
+    let categoryChartInstance = null;
+
+    // 1. CEK SESI LOGIN SAAT HALAMAN DIBUKA
+    async function checkSession() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session) {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-screen').style.display = 'flex';
+        document.getElementById('user-email').innerText = session.user.email;
+        tampilkanData();
+      } else {
+        document.getElementById('login-screen').style.display = 'flex';
+        document.getElementById('app-screen').style.display = 'none';
+      }
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      errEl.innerText = "";
+
+      if (!email || !password) {
+        errEl.innerText = "Isi email dan password dulu.";
+        return;
+      }
+
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.innerText = "Login gagal: " + error.message;
+        return;
+      }
+      checkSession();
+    }
+
+    async function handleLogout() {
+      await db.auth.signOut();
+      document.getElementById('login-password').value = "";
+      checkSession();
+    }
 
     function toggleSidebar() {
       document.querySelector('.sidebar').classList.toggle('closed');
@@ -426,7 +626,7 @@
       document.getElementById('btn-' + namaHalaman).classList.add('active');
     }
 
-    // 2. Ambil data dari Supabase (READ)
+    // 2. READ DATA
     async function tampilkanData() {
       const { data, error } = await db
         .from('activity_records')
@@ -444,14 +644,16 @@
 
       let countDone = 0, countUnresolved = 0, countOnProgress = 0;
 
-      records.forEach(item => {
+      records.forEach((item, index) => {
         if (item.status === "DONE") countDone++;
         if (item.status === "UNRESOLVED") countUnresolved++;
         if (item.status === "ON_PROGRESS") countOnProgress++;
 
+        const nomorUrut = records.length - index;
+
         const row = `
           <tr>
-            <td><strong>#${item.id}</strong></td>
+            <td><strong>#${nomorUrut}</strong></td>
             <td>${item.date}</td>
             <td>${item.device}</td>
             <td>${item.description}</td>
@@ -470,9 +672,75 @@
       document.getElementById("total-done").innerText = countDone;
       document.getElementById("total-unresolved").innerText = countUnresolved;
       document.getElementById("total-on-progress").innerText = countOnProgress;
+
+      updateDashboard(records);
     }
 
-    // 3. Tambah data ke Supabase (CREATE)
+    // 3. UPDATE DASHBOARD
+    function updateDashboard(data) {
+      const total = data.length;
+      const done = data.filter(r => r.status === 'DONE').length;
+      const unresolved = data.filter(r => r.status === 'UNRESOLVED').length;
+      const onProgress = data.filter(r => r.status === 'ON_PROGRESS').length;
+      const hw = data.filter(r => r.category === 'HARDWARE').length;
+      const sw = data.filter(r => r.category === 'SOFTWARE').length;
+
+      const rate = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('dash-total').innerText = total;
+      document.getElementById('dash-rate').innerText = rate + '%';
+      document.getElementById('dash-hw').innerText = hw;
+      document.getElementById('dash-sw').innerText = sw;
+
+      if (statusChartInstance) statusChartInstance.destroy();
+      if (categoryChartInstance) categoryChartInstance.destroy();
+
+      const ctxStatus = document.getElementById('chartStatus').getContext('2d');
+      statusChartInstance = new Chart(ctxStatus, {
+        type: 'doughnut',
+        data: {
+          labels: ['DONE', 'UNRESOLVED', 'ON PROGRESS'],
+          datasets: [{
+            data: [done, unresolved, onProgress],
+            backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
+            borderColor: '#121214',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: '#d2d2d4' } }
+          }
+        }
+      });
+
+      const ctxCat = document.getElementById('chartCategory').getContext('2d');
+      categoryChartInstance = new Chart(ctxCat, {
+        type: 'bar',
+        data: {
+          labels: ['HARDWARE', 'SOFTWARE'],
+          datasets: [{
+            label: 'Jumlah Kasus',
+            data: [hw, sw],
+            backgroundColor: ['#ff634a', '#4338ca'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: { ticks: { color: '#d2d2d4' }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: '#d2d2d4', stepSize: 1 }, grid: { color: '#2a3441' } }
+          }
+        }
+      });
+    }
+
+    // 4. CREATE
     async function tambahRecord() {
       const device = document.getElementById("input-device").value;
       const desc = document.getElementById("input-desc").value;
@@ -506,7 +774,7 @@
       tampilkanData();
     }
 
-    // 4. Update status di Supabase (UPDATE)
+    // 5. UPDATE
     async function ubahStatus(id) {
       const { error } = await db
         .from('activity_records')
@@ -520,7 +788,7 @@
       tampilkanData();
     }
 
-    // 5. Hapus data di Supabase (DELETE)
+    // 6. DELETE
     async function hapusRecord(id) {
       if (confirm("r u sure deleting case #" + id + "?")) {
         const { error } = await db
@@ -536,11 +804,8 @@
       }
     }
 
-    tampilkanData();
+    // Jalankan pengecekan login saat pertama kali dibuka
+    checkSession();
   </script>
-</body>
-</html>
-
-
 </body>
 </html>
