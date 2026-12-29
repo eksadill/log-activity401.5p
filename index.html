@@ -419,7 +419,7 @@
       </div>
       <h2>Sign In</h2>
       <p>Masuk dengan akun staf untuk mengakses portal.</p>
-      <input type="email" id="login-email" placeholder="Email">
+      <input type="text" id="login-username" placeholder="Username (cth: eksa)">
       <input type="password" id="login-password" placeholder="Password" onkeydown="if(event.key==='Enter') handleLogin()">
       <button class="btn-login" onclick="handleLogin()">Login</button>
       <div id="login-error"></div>
@@ -572,37 +572,41 @@
     let categoryChartInstance = null;
 
     // 1. CEK SESI LOGIN SAAT HALAMAN DIBUKA
-    async function checkSession() {
-      const { data: { session } } = await db.auth.getSession();
-      if (session) {
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('app-screen').style.display = 'flex';
-        document.getElementById('user-email').innerText = session.user.email;
-        tampilkanData();
-      } else {
-        document.getElementById('login-screen').style.display = 'flex';
-        document.getElementById('app-screen').style.display = 'none';
-      }
-    }
+async function checkSession() {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'flex';
+    // Tampilkan username saja di sidebar (buang @portal.hotel)
+    document.getElementById('user-email').innerText = session.user.email.split('@')[0];
+    tampilkanData();
+  } else {
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('app-screen').style.display = 'none';
+  }
+}
 
-    async function handleLogin() {
-      const email = document.getElementById('login-email').value.trim();
-      const password = document.getElementById('login-password').value;
-      const errEl = document.getElementById('login-error');
-      errEl.innerText = "";
+async function handleLogin() {
+  const username = document.getElementById('login-username').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.innerText = "";
 
-      if (!email || !password) {
-        errEl.innerText = "Isi email dan password dulu.";
-        return;
-      }
+  if (!username || !password) {
+    errEl.innerText = "Isi username dan password dulu.";
+    return;
+  }
 
-      const { error } = await db.auth.signInWithPassword({ email, password });
-      if (error) {
-        errEl.innerText = "Login gagal: " + error.message;
-        return;
-      }
-      checkSession();
-    }
+  // Otomatis tambahkan @portal.hotel di belakang layar
+  const email = username.includes('@') ? username : username + "@portal.hotel";
+
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) {
+    errEl.innerText = "Login gagal: " + error.message;
+    return;
+  }
+  checkSession();
+}
 
     async function handleLogout() {
       await db.auth.signOut();
