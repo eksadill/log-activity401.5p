@@ -314,6 +314,17 @@
       flex-wrap: wrap;
     }
 
+    .filter-bar {
+      background: #121214;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #2a3441;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     input, select, button.btn-primary {
       padding: 10px 12px;
       border-radius: 6px;
@@ -381,19 +392,9 @@
     .status-UNRESOLVED { background: #fee2e2; color: #991b1b; }
     .status-ON_PROGRESS { background: #fef3c7; color: #9b8404; }
 
-    .placeholder-box {
-      background: #121214;
-      border: 1px dashed #2a3441;
-      border-radius: 12px;
-      padding: 36px;
-      text-align: center;
-      color: #d2d2d4;
-    }
-
-    .placeholder-box h3 {
-      color: #ff634a;
-      margin-top: 0;
-    }
+    .status-GOOD { background: #dcfce7; color: #166534; }
+    .status-MAINTENANCE { background: #fef3c7; color: #9b8404; }
+    .status-BROKEN { background: #fee2e2; color: #991b1b; }
 
     .btn-action {
       border: none;
@@ -426,7 +427,7 @@
     </div>
   </div>
 
-  <!-- APLIKASI UTAMA (Tersembunyi sebelum login) -->
+  <!-- APLIKASI UTAMA -->
   <div id="app-screen" class="layout" style="display: none;">
     <aside class="sidebar">
       <div class="brand">
@@ -496,6 +497,17 @@
             <button class="btn-primary" onclick="tambahRecord()">+ Add Record</button>
           </div>
 
+          <!-- FILTER & SORT ACTIVITY LOG -->
+          <div class="filter-bar">
+            <input type="text" id="log-search" placeholder="🔍 Cari device, deskripsi, atau status..." oninput="renderRecords()">
+            <select id="log-sort" onchange="renderRecords()">
+              <option value="newest">Sort: Terbaru</option>
+              <option value="oldest">Sort: Terlama</option>
+              <option value="name-asc">Sort: Device (A - Z)</option>
+              <option value="name-desc">Sort: Device (Z - A)</option>
+            </select>
+          </div>
+
           <table>
             <thead>
               <tr>
@@ -552,10 +564,70 @@
         <section id="page-assets" class="halaman" style="display: none;">
           <h1>Hardware Assets</h1>
           <p class="subtitle">Daftar komputer, printer, dan perangkat jaringan hotel.</p>
-          <div class="placeholder-box">
-            <h3>Daftar Aset (Coming Soon)</h3>
-            <p>Developing soon! Contain asset information and IT management tools.</p>
+
+          <div class="cards">
+            <div class="card">
+              <span>Total Assets</span>
+              <h2 id="asset-total">0</h2>
+            </div>
+            <div class="card">
+              <span>Good</span>
+              <h2 id="asset-good">0</h2>
+            </div>
+            <div class="card">
+              <span>Maintenance</span>
+              <h2 id="asset-maint">0</h2>
+            </div>
+            <div class="card">
+              <span>Broken</span>
+              <h2 id="asset-broken">0</h2>
+            </div>
           </div>
+
+          <div class="form-box">
+            <input type="text" id="asset-name" placeholder="Nama Perangkat (cth: PC Kasir FO)">
+            <select id="asset-type">
+              <option value="PC / LAPTOP">PC / LAPTOP</option>
+              <option value="PRINTER">PRINTER</option>
+              <option value="NETWORK">NETWORK</option>
+              <option value="CCTV">CCTV</option>
+              <option value="OTHER">OTHER</option>
+            </select>
+            <input type="text" id="asset-location" placeholder="Lokasi / Dept (cth: Front Office)">
+            <input type="text" id="asset-sn" placeholder="Serial Number (opsional)">
+            <select id="asset-condition">
+              <option value="GOOD">GOOD</option>
+              <option value="MAINTENANCE">MAINTENANCE</option>
+              <option value="BROKEN">BROKEN</option>
+            </select>
+            <button class="btn-primary" onclick="tambahAsset()">+ Add Asset</button>
+          </div>
+
+          <!-- FILTER & SORT HARDWARE ASSETS -->
+          <div class="filter-bar">
+            <input type="text" id="asset-search" placeholder="🔍 Cari nama perangkat, lokasi, atau SN..." oninput="renderAssets()">
+            <select id="asset-sort" onchange="renderAssets()">
+              <option value="newest">Sort: Terbaru Input</option>
+              <option value="oldest">Sort: Terlama Input</option>
+              <option value="name-asc">Sort: Nama (A - Z)</option>
+              <option value="name-desc">Sort: Nama (Z - A)</option>
+            </select>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Device Name</th>
+                <th>Type</th>
+                <th>Location</th>
+                <th>Serial Number</th>
+                <th>Condition</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tabel-assets-body"></tbody>
+          </table>
         </section>
 
       </div>
@@ -568,45 +640,45 @@
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let records = [];
+    let assetsData = [];
     let statusChartInstance = null;
     let categoryChartInstance = null;
 
     // 1. CEK SESI LOGIN SAAT HALAMAN DIBUKA
-async function checkSession() {
-  const { data: { session } } = await db.auth.getSession();
-  if (session) {
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('app-screen').style.display = 'flex';
-    // Tampilkan username saja di sidebar (buang @portal.hotel)
-    document.getElementById('user-email').innerText = session.user.email.split('@')[0];
-    tampilkanData();
-  } else {
-    document.getElementById('login-screen').style.display = 'flex';
-    document.getElementById('app-screen').style.display = 'none';
-  }
-}
+    async function checkSession() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session) {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-screen').style.display = 'flex';
+        document.getElementById('user-email').innerText = session.user.email.split('@')[0];
+        tampilkanData();
+        tampilkanAssets();
+      } else {
+        document.getElementById('login-screen').style.display = 'flex';
+        document.getElementById('app-screen').style.display = 'none';
+      }
+    }
 
-async function handleLogin() {
-  const username = document.getElementById('login-username').value.trim().toLowerCase();
-  const password = document.getElementById('login-password').value;
-  const errEl = document.getElementById('login-error');
-  errEl.innerText = "";
+    async function handleLogin() {
+      const username = document.getElementById('login-username').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      errEl.innerText = "";
 
-  if (!username || !password) {
-    errEl.innerText = "Isi username dan password dulu.";
-    return;
-  }
+      if (!username || !password) {
+        errEl.innerText = "Isi username dan password dulu.";
+        return;
+      }
 
-  // Otomatis tambahkan @portal.hotel di belakang layar
-  const email = username.includes('@') ? username : username + "@portal.hotel";
+      const email = username.includes('@') ? username : username + "@portal.hotel.com";
 
-  const { error } = await db.auth.signInWithPassword({ email, password });
-  if (error) {
-    errEl.innerText = "Login gagal: " + error.message;
-    return;
-  }
-  checkSession();
-}
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.innerText = "Login gagal: " + error.message;
+        return;
+      }
+      checkSession();
+    }
 
     async function handleLogout() {
       await db.auth.signOut();
@@ -628,9 +700,11 @@ async function handleLogin() {
 
       document.getElementById('page-' + namaHalaman).style.display = 'block';
       document.getElementById('btn-' + namaHalaman).classList.add('active');
+
+      if (namaHalaman === 'assets') tampilkanAssets();
     }
 
-    // 2. READ DATA
+    // === 2. ACTIVITY LOG (CRUD + FILTER & SORT) ===
     async function tampilkanData() {
       const { data, error } = await db
         .from('activity_records')
@@ -643,19 +717,37 @@ async function handleLogin() {
       }
 
       records = data;
+      renderRecords();
+      updateDashboard(records);
+    }
+
+    function renderRecords() {
+      const search = document.getElementById("log-search").value.toLowerCase();
+      const sortType = document.getElementById("log-sort").value;
+
+      let filtered = records.filter(item =>
+        item.device.toLowerCase().includes(search) ||
+        item.description.toLowerCase().includes(search) ||
+        item.status.toLowerCase().includes(search) ||
+        item.category.toLowerCase().includes(search)
+      );
+
+      if (sortType === "newest") {
+        filtered.sort((a, b) => b.id - a.id);
+      } else if (sortType === "oldest") {
+        filtered.sort((a, b) => a.id - b.id);
+      } else if (sortType === "name-asc") {
+        filtered.sort((a, b) => a.device.localeCompare(b.device));
+      } else if (sortType === "name-desc") {
+        filtered.sort((a, b) => b.device.localeCompare(a.device));
+      }
+
       const tbody = document.getElementById("tabel-body");
       tbody.innerHTML = "";
 
-      let countDone = 0, countUnresolved = 0, countOnProgress = 0;
-
-      records.forEach((item, index) => {
-        if (item.status === "DONE") countDone++;
-        if (item.status === "UNRESOLVED") countUnresolved++;
-        if (item.status === "ON_PROGRESS") countOnProgress++;
-
-        const nomorUrut = records.length - index;
-
-        const row = `
+      filtered.forEach((item, index) => {
+        const nomorUrut = filtered.length - index;
+        tbody.innerHTML += `
           <tr>
             <td><strong>#${nomorUrut}</strong></td>
             <td>${item.date}</td>
@@ -669,18 +761,76 @@ async function handleLogin() {
             </td>
           </tr>
         `;
-        tbody.innerHTML += row;
       });
 
       document.getElementById("total-all").innerText = records.length;
-      document.getElementById("total-done").innerText = countDone;
-      document.getElementById("total-unresolved").innerText = countUnresolved;
-      document.getElementById("total-on-progress").innerText = countOnProgress;
-
-      updateDashboard(records);
+      document.getElementById("total-done").innerText = records.filter(r => r.status === "DONE").length;
+      document.getElementById("total-unresolved").innerText = records.filter(r => r.status === "UNRESOLVED").length;
+      document.getElementById("total-on-progress").innerText = records.filter(r => r.status === "ON_PROGRESS").length;
     }
 
-    // 3. UPDATE DASHBOARD
+    async function tambahRecord() {
+      const device = document.getElementById("input-device").value.trim();
+      const desc = document.getElementById("input-desc").value.trim();
+      const category = document.getElementById("input-category").value;
+      const status = document.getElementById("input-status").value;
+
+      if (device === "" || desc === "") {
+        alert("input ur data first, please!");
+        return;
+      }
+
+      const today = new Date().toLocaleDateString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      });
+
+      const { error } = await db.from('activity_records').insert([{
+        date: today,
+        device: device,
+        description: desc,
+        category: category,
+        status: status
+      }]);
+
+      if (error) {
+        alert("Gagal menyimpan: " + error.message);
+        return;
+      }
+
+      document.getElementById("input-device").value = "";
+      document.getElementById("input-desc").value = "";
+      tampilkanData();
+    }
+
+    async function ubahStatus(id) {
+      const { error } = await db
+        .from('activity_records')
+        .update({ status: 'DONE' })
+        .eq('id', id);
+
+      if (error) {
+        alert("Gagal update: " + error.message);
+        return;
+      }
+      tampilkanData();
+    }
+
+    async function hapusRecord(id) {
+      if (confirm("r u sure deleting case #" + id + "?")) {
+        const { error } = await db
+          .from('activity_records')
+          .delete()
+          .eq('id', id);
+
+        if (error) {
+          alert("Gagal hapus: " + error.message);
+          return;
+        }
+        tampilkanData();
+      }
+    }
+
+    // === 3. DASHBOARD CHARTS ===
     function updateDashboard(data) {
       const total = data.length;
       const done = data.filter(r => r.status === 'DONE').length;
@@ -744,71 +894,128 @@ async function handleLogin() {
       });
     }
 
-    // 4. CREATE
-    async function tambahRecord() {
-      const device = document.getElementById("input-device").value;
-      const desc = document.getElementById("input-desc").value;
-      const category = document.getElementById("input-category").value;
-      const status = document.getElementById("input-status").value;
+    // === 4. HARDWARE ASSETS (CRUD + FILTER & SORT) ===
+    async function tampilkanAssets() {
+      const { data, error } = await db
+        .from('hardware_assets')
+        .select('*')
+        .order('id', { ascending: false });
 
-      if (device === "" || desc === "") {
-        alert("input ur data first, please!");
+      if (error) {
+        console.error("Gagal ambil assets:", error.message);
         return;
       }
 
-      const today = new Date().toLocaleDateString('en-GB', {
-        day: '2-digit', month: 'short', year: 'numeric'
+      assetsData = data;
+      renderAssets();
+    }
+
+    function renderAssets() {
+      const search = document.getElementById("asset-search").value.toLowerCase();
+      const sortType = document.getElementById("asset-sort").value;
+
+      let filtered = assetsData.filter(item =>
+        item.asset_name.toLowerCase().includes(search) ||
+        item.location.toLowerCase().includes(search) ||
+        (item.serial_number && item.serial_number.toLowerCase().includes(search))
+      );
+
+      if (sortType === "newest") {
+        filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      } else if (sortType === "oldest") {
+        filtered.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      } else if (sortType === "name-asc") {
+        filtered.sort((a, b) => a.asset_name.localeCompare(b.asset_name));
+      } else if (sortType === "name-desc") {
+        filtered.sort((a, b) => b.asset_name.localeCompare(a.asset_name));
+      }
+
+      const tbody = document.getElementById("tabel-assets-body");
+      tbody.innerHTML = "";
+
+      filtered.forEach((item, index) => {
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>#${index + 1}</strong></td>
+            <td>${item.asset_name}</td>
+            <td>${item.asset_type}</td>
+            <td>${item.location}</td>
+            <td>${item.serial_number || '-'}</td>
+            <td><span class="badge status-${item.condition}">${item.condition}</span></td>
+            <td>
+              <button class="btn-action" onclick="ubahKondisiAsset(${item.id}, 'GOOD')" title="Set GOOD" style="background:#10b981; color:#070707;">✔</button>
+              <button class="btn-action" onclick="ubahKondisiAsset(${item.id}, 'MAINTENANCE')" title="Set MAINTENANCE" style="background:#f59e0b; color:#070707;">🔧</button>
+              <button class="btn-action" onclick="hapusAsset(${item.id})" title="Hapus" style="background:#d2d2d4; color:#070707;">✖</button>
+            </td>
+          </tr>
+        `;
       });
 
-      const { error } = await db.from('activity_records').insert([{
-        date: today,
-        device: device,
-        description: desc,
-        category: category,
-        status: status
+      document.getElementById("asset-total").innerText = assetsData.length;
+      document.getElementById("asset-good").innerText = assetsData.filter(i => i.condition === "GOOD").length;
+      document.getElementById("asset-maint").innerText = assetsData.filter(i => i.condition === "MAINTENANCE").length;
+      document.getElementById("asset-broken").innerText = assetsData.filter(i => i.condition === "BROKEN").length;
+    }
+
+    async function tambahAsset() {
+      const asset_name = document.getElementById("asset-name").value.trim();
+      const asset_type = document.getElementById("asset-type").value;
+      const location = document.getElementById("asset-location").value.trim();
+      const serial_number = document.getElementById("asset-sn").value.trim();
+      const condition = document.getElementById("asset-condition").value;
+
+      if (!asset_name || !location) {
+        alert("Isi nama perangkat dan lokasi dulu!");
+        return;
+      }
+
+      const { error } = await db.from('hardware_assets').insert([{
+        asset_name,
+        asset_type,
+        location,
+        serial_number,
+        condition
       }]);
 
       if (error) {
-        alert("Gagal menyimpan: " + error.message);
+        alert("Gagal menyimpan aset: " + error.message);
         return;
       }
 
-      document.getElementById("input-device").value = "";
-      document.getElementById("input-desc").value = "";
-      tampilkanData();
+      document.getElementById("asset-name").value = "";
+      document.getElementById("asset-location").value = "";
+      document.getElementById("asset-sn").value = "";
+      tampilkanAssets();
     }
 
-    // 5. UPDATE
-    async function ubahStatus(id) {
+    async function ubahKondisiAsset(id, kondisiBaru) {
       const { error } = await db
-        .from('activity_records')
-        .update({ status: 'DONE' })
+        .from('hardware_assets')
+        .update({ condition: kondisiBaru })
         .eq('id', id);
 
       if (error) {
-        alert("Gagal update: " + error.message);
+        alert("Gagal update kondisi: " + error.message);
         return;
       }
-      tampilkanData();
+      tampilkanAssets();
     }
 
-    // 6. DELETE
-    async function hapusRecord(id) {
-      if (confirm("r u sure deleting case #" + id + "?")) {
+    async function hapusAsset(id) {
+      if (confirm("Hapus aset ini dari daftar?")) {
         const { error } = await db
-          .from('activity_records')
+          .from('hardware_assets')
           .delete()
           .eq('id', id);
 
         if (error) {
-          alert("Gagal hapus: " + error.message);
+          alert("Gagal hapus aset: " + error.message);
           return;
         }
-        tampilkanData();
+        tampilkanAssets();
       }
     }
 
-    // Jalankan pengecekan login saat pertama kali dibuka
     checkSession();
   </script>
 </body>
