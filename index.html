@@ -99,6 +99,9 @@
       transition: width 0.25s ease, padding 0.25s ease;
       overflow: hidden;
       white-space: nowrap;
+      position: sticky;
+      top: 0;
+      height: 100vh;
     }
 
     .sidebar.closed {
@@ -499,10 +502,10 @@
 
           <!-- FILTER & SORT ACTIVITY LOG -->
           <div class="filter-bar">
-            <input type="text" id="log-search" placeholder="🔍 Cari device, deskripsi, atau status..." oninput="renderRecords()">
+            <input type="text" id="log-search" placeholder="🔍 Search for a device, description, or status." oninput="renderRecords()">
             <select id="log-sort" onchange="renderRecords()">
-              <option value="newest">Sort: Terbaru</option>
-              <option value="oldest">Sort: Terlama</option>
+              <option value="newest">Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
               <option value="name-asc">Sort: Device (A - Z)</option>
               <option value="name-desc">Sort: Device (Z - A)</option>
             </select>
@@ -563,7 +566,7 @@
         <!-- HALAMAN 3: HARDWARE ASSETS -->
         <section id="page-assets" class="halaman" style="display: none;">
           <h1>Hardware Assets</h1>
-          <p class="subtitle">Daftar komputer, printer, dan perangkat jaringan hotel.</p>
+          <p class="subtitle">List of the hotel's computers, printers, and network devices.</p>
 
           <div class="cards">
             <div class="card">
@@ -585,7 +588,7 @@
           </div>
 
           <div class="form-box">
-            <input type="text" id="asset-name" placeholder="Nama Perangkat (cth: PC Kasir FO)">
+            <input type="text" id="asset-name" placeholder="Device Name">
             <select id="asset-type">
               <option value="PC / LAPTOP">PC / LAPTOP</option>
               <option value="PRINTER">PRINTER</option>
@@ -593,8 +596,8 @@
               <option value="CCTV">CCTV</option>
               <option value="OTHER">OTHER</option>
             </select>
-            <input type="text" id="asset-location" placeholder="Lokasi / Dept (cth: Front Office)">
-            <input type="text" id="asset-sn" placeholder="Serial Number (opsional)">
+            <input type="text" id="asset-location" placeholder="Loc / Dept (cth: ENG)">
+            <input type="text" id="asset-sn" placeholder="Serial Number (optional)">
             <select id="asset-condition">
               <option value="GOOD">GOOD</option>
               <option value="MAINTENANCE">MAINTENANCE</option>
@@ -605,12 +608,12 @@
 
           <!-- FILTER & SORT HARDWARE ASSETS -->
           <div class="filter-bar">
-            <input type="text" id="asset-search" placeholder="🔍 Cari nama perangkat, lokasi, atau SN..." oninput="renderAssets()">
+            <input type="text" id="asset-search" placeholder="🔍 Search for device name, location, or SN." oninput="renderAssets()">
             <select id="asset-sort" onchange="renderAssets()">
-              <option value="newest">Sort: Terbaru Input</option>
-              <option value="oldest">Sort: Terlama Input</option>
-              <option value="name-asc">Sort: Nama (A - Z)</option>
-              <option value="name-desc">Sort: Nama (Z - A)</option>
+              <option value="newest">Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
+              <option value="name-asc">Sort: Name (A - Z)</option>
+              <option value="name-desc">Sort: Name (Z - A)</option>
             </select>
           </div>
 
@@ -670,7 +673,7 @@
         return;
       }
 
-      const email = username.includes('@') ? username : username + "@portal.hotel.com";
+      const email = username.includes('@') ? username : username + "@portal.hotel";
 
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error) {
